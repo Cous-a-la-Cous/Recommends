@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Movies You May Not Have Seen</title>
+<style>
+  :root{--bg:#0b0b10;--panel:#15151d;--panel2:#1d1d28;--txt:#ece9e2;--dim:#98917f;--acc:#e0a458;--line:#2a2a38}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--txt);font:15px/1.55 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  header{padding:56px 22px 26px;text-align:center;border-bottom:1px solid var(--line);background:radial-gradient(ellipse at 50% -20%,rgba(224,164,88,.13),transparent 60%)}
+  h1{font-family:Georgia,"Times New Roman",serif;font-size:clamp(28px,5vw,44px);letter-spacing:.5px;font-weight:700}
+  h1 em{color:var(--acc);font-style:italic}
+  .sub{color:var(--dim);margin-top:10px;font-size:14.5px}
+  .sub b{color:var(--txt)}
+  #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:18px;padding:26px 20px 70px;max-width:1180px;margin:0 auto}
+  .card{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;cursor:pointer;transition:transform .2s ease,border-color .2s ease}
+  .card:hover{transform:translateY(-5px);border-color:var(--acc)}
+  .rank{position:absolute;top:8px;left:8px;z-index:3;background:rgba(11,11,16,.82);border:1px solid var(--acc);color:var(--acc);font:700 12.5px Georgia,serif;border-radius:8px;padding:3px 9px}
+  .poster{position:relative;aspect-ratio:2/3;display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:12px;font:700 24px Georgia,serif;color:rgba(255,255,255,.88);text-shadow:0 2px 10px rgba(0,0,0,.6)}
+  .poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .4s ease}
+  .poster img.ok{opacity:1}
+  .meta{padding:11px 13px 13px}
+  .meta h3{font-size:14px;line-height:1.3}
+  .meta .y{color:var(--dim);font-size:12px;margin-top:3px}
+  .tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px}
+  .tag{font-size:9.5px;letter-spacing:.5px;text-transform:uppercase;background:var(--panel2);border:1px solid var(--line);color:var(--dim);padding:2px 7px;border-radius:999px}
+  #modal{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.82);padding:18px}
+  #modal.open{display:flex}
+  .box{background:var(--panel);border:1px solid var(--line);border-radius:18px;max-width:760px;width:100%;max-height:92vh;overflow:auto;padding:20px;position:relative}
+  .box .cols{display:flex;gap:20px}
+  .box .poster{width:220px;flex:0 0 220px;border-radius:12px}
+  .box h2{font-family:Georgia,serif;font-size:24px;margin-bottom:4px}
+  .box .y{color:var(--dim);margin-bottom:12px}
+  .box p{color:#cfccc4;font-size:14.5px;margin:12px 0}
+  .trailer{position:relative;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden;margin:14px 0}
+  .trailer iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .btns{display:flex;flex-wrap:wrap;gap:9px;margin-top:6px}
+  .lb{display:inline-block;background:var(--acc);color:#241503;font-weight:700;font-size:13px;padding:9px 17px;border-radius:9px;text-decoration:none;border:none;cursor:pointer}
+  .lb.alt{background:var(--panel2);color:var(--txt);border:1px solid var(--line)}
+  .lb.srv{background:#7c4dff;color:#fff}
+  #x{position:absolute;top:10px;right:10px;width:38px;height:38px;border-radius:50%;background:rgba(11,11,16,.8);border:1px solid var(--line);color:#fff;font-size:22px;line-height:1;cursor:pointer;z-index:5}
+  #x:hover{border-color:var(--acc)}
+  footer{color:var(--dim);font-size:12px;text-align:center;padding:0 20px 50px}
+  @media(max-width:620px){.box .cols{flex-direction:column}.box .poster{width:100%;flex:none;aspect-ratio:2/3}}
+</style>
+<meta name="theme-color" content="#0b0b10">
+</head>
+<body>
+<header>
+  <h1>Movies You May <em>Not</em> Have Seen</h1>
+  <div class="sub">A hand-picked shelf of favorites &mdash; <b>Ryan&rsquo;s</b> recommendations, with trailers and where to watch them</div>
+</header>
+<main id="grid"></main>
+<footer>Trailers via YouTube &middot; Posters via TMDB &middot; &ldquo;Watch on my server&rdquo; works when Ryan&rsquo;s Jellyfin is reachable</footer>
+<div id="modal"><div class="box"><button id="x">&times;</button><div class="cols"><div class="poster" id="mPoster"></div><div class="info"><h2 id="mTitle"></h2><div class="y" id="mYear"></div><div class="tags" id="mTags"></div><p id="mBlurb"></p><div class="trailer" id="mTrailer"></div><div class="btns">
+  <a class="lb srv" id="mSrv" style="display:none" target="_blank" rel="noopener">&#9654; Watch on my server</a>
+  <a class="lb" id="mJw" target="_blank" rel="noopener">Where to stream &#8599;</a>
+  <a class="lb alt" id="mLb" target="_blank" rel="noopener">Letterboxd &#8599;</a>
+  <a class="lb alt" id="mYt" target="_blank" rel="noopener">YouTube &#8599;</a>
+</div></div></div></div></div>
+
+<script>
+/* ============================ SETTINGS ============================ */
+// Paste the same TMDB key you use for the watchlist app (enables posters).
+const TMDB_KEY = 'PASTE_TMDB_KEY_HERE';
+// Your Jellyfin's public URL (works with `tailscale funnel` running).
+const JF_BASE = 'https://msi.tail51b9a9.ts.net';
+/* ================================================================== */
+
+const MOVIES=[
+ {t:"Poor Things",y:2023,g:["Comedy","Drama","Romance"],why:"Emma Stone's fearless, weird, wonderful Frankenstein-adjacent romp &mdash; Lanthimos at his most playful.",slug:"poor-things",jf:""},
+ {t:"The Northman",y:2022,g:["Action","Adventure","Drama"],why:"A Viking revenge saga so primal it feels excavated rather than filmed. Eggers commits completely.",slug:"the-northman",jf:""},
+ {t:"There Will Be Blood",y:2007,g:["Drama"],why:"Daniel Day-Lewis vs. everyone, in a greed epic that gets under your skin and stays there.",slug:"there-will-be-blood",jf:""},
+ {t:"Brawl in Cell Block 99",y:2017,g:["Crime","Thriller"],why:"Vince Vaughn, quietly, as you've never seen him. A slow-burn prison flick with bone-crunching honesty.",slug:"brawl-in-cell-block-99",jf:""},
+ {t:"Inglourious Basterds",y:2009,g:["War","Drama"],why:"Tarantino's talkiest, tensest film &mdash; a dozen scenes of pure verbal standoff capped by audacious catharsis.",slug:"inglourious-basterds",jf:""},
+ {t:"The Help",y:2011,g:["Drama"],why:"Big-hearted and sharply acted; the kind of crowd-pleaser that actually earns it.",slug:"the-help",jf:""},
+ {t:"The Lighthouse",y:2019,g:["Drama","Mystery"],why:"Two men, one lighthouse, total madness. Shot in eerie black-and-white that you can practically smell.",slug:"the-lighthouse",jf:""},
+ {t:"Children of Men",y:2006,g:["Sci-Fi","Thriller"],why:"The single-take sequences alone are legendary &mdash; a dystopia that feels one bad year away.",slug:"children-of-men",jf:""},
+ {t:"The Grand Budapest Hotel",y:2014,g:["Comedy","Drama"],why:"Wes Anderson's candy-box caper &mdash; every frame a painting, every line a treat.",slug:"the-grand-budapest-hotel",jf:""},
+ {t:"Annihilation",y:2018,g:["Sci-Fi","Horror"],why:"Smart sci-fi that trusts you &mdash; beautiful, disturbing, and better the less you know going in.",slug:"annihilation",jf:""},
+ {t:"The Departed",y:2006,g:["Crime","Drama"],why:"Scorsese's Boston rat-chess masterpiece. Even the cast looks like it can't believe the ending.",slug:"the-departed",jf:""}
+];
+
+const grid=document.getElementById('grid');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hue=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))%360;return h};
+
+function render(){
+  grid.innerHTML='';
+  MOVIES.forEach((m,i)=>{
+    const card=document.createElement('div');card.className='card';
+    card.innerHTML=`<span class="rank">#${i+1}</span><div class="poster" style="background:linear-gradient(145deg,hsl(${hue(m.t)} 40% 26%),hsl(${(hue(m.t)+50)%360} 50% 12%))"><div class="ph">${esc(m.t)}</div>${m.poster?`<img class="ok" src="${m.poster}" alt="">`:'<img alt="" loading="lazy">'}</div><div class="meta"><h3>${esc(m.t)}</h3><div class="y">${m.y}</div><div class="tags">${m.g.map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div></div>`;
+    card.onclick=()=>openModal(i);
+    grid.appendChild(card);
+  });
+}
+
+const modal=document.getElementById('modal');
+function openModal(i){
+  const m=MOVIES[i];
+  document.getElementById('mTitle').textContent=m.t;
+  document.getElementById('mYear').textContent=m.y;
+  document.getElementById('mTags').innerHTML=m.g.map(t=>`<span class="tag">${esc(t)}</span>`).join('');
+  document.getElementById('mBlurb').innerHTML=m.why;
+  const mp=document.getElementById('mPoster');
+  mp.innerHTML=`<div class="ph" style="font-size:28px">${esc(m.t)}</div>${m.poster?`<img class="ok" src="${m.poster}" alt="">`:'<img alt="">'}`;
+  mp.style.background=`linear-gradient(145deg,hsl(${hue(m.t)} 40% 26%),hsl(${(hue(m.t)+50)%360} 50% 12%))`;
+  document.getElementById('mTrailer').innerHTML=`<iframe src="https://www.youtube.com/embed?listType=search&list=${encodeURIComponent(m.t+' '+m.y+' official trailer')}" allow="accelerometer;autoplay;encrypted-media;picture-in-picture" allowfullscreen loading="lazy"></iframe>`;
+  const srv=document.getElementById('mSrv');
+  if(JF_BASE&&m.jf){srv.href=JF_BASE+'/web/index.html#!/details?id='+m.jf;srv.style.display='inline-block';}
+  else srv.style.display='none';
+  document.getElementById('mJw').href='https://www.justwatch.com/us/search?q='+encodeURIComponent(m.t);
+  document.getElementById('mLb').href='https://letterboxd.com/film/'+m.slug+'/';
+  document.getElementById('mYt').href='https://www.youtube.com/results?search_query='+encodeURIComponent(m.t+' '+m.y+' official trailer');
+  modal.classList.add('open');
+}
+document.getElementById('x').onclick=()=>{modal.classList.remove('open');document.getElementById('mTrailer').innerHTML='';};
+modal.onclick=e=>{if(e.target===modal){modal.classList.remove('open');document.getElementById('mTrailer').innerHTML='';}};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){modal.classList.remove('open');document.getElementById('mTrailer').innerHTML='';}});
+
+async function fillPosters(){
+  if(!TMDB_KEY||TMDB_KEY==='PASTE_TMDB_KEY_HERE')return;
+  for(const m of MOVIES){
+    try{
+      const r=await fetch(`https://api.themoviedb.org/3/search/movie?api_key=${TMDB_KEY}&query=${encodeURIComponent(m.t)}&year=${m.y}`);
+      const j=await r.json();const f=j.results&&j.results[0];if(!f||!f.poster_path)continue;
+      m.poster='https://image.tmdb.org/t/p/w500'+f.poster_path;
+    }catch(e){}
+  }
+  render();
+}
+render();
+fillPosters();
+</script>
+</body>
+</html>

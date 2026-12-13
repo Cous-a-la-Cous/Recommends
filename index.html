@@ -13,10 +13,17 @@
   h1 em{color:var(--acc);font-style:italic}
   .sub{color:var(--dim);margin-top:10px;font-size:14.5px}
   .sub b{color:var(--txt)}
+  #editbar{display:none;max-width:1180px;margin:18px auto 0;padding:12px 18px;background:var(--panel);border:1px solid var(--acc);border-radius:12px;align-items:center;gap:10px;flex-wrap:wrap;font-size:13.5px}
+  #editbar.on{display:flex}
+  #editbar .hint{color:var(--dim);flex:1;min-width:220px}
   #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:18px;padding:26px 20px 70px;max-width:1180px;margin:0 auto}
   .card{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;cursor:pointer;transition:transform .2s ease,border-color .2s ease}
   .card:hover{transform:translateY(-5px);border-color:var(--acc)}
   .rank{position:absolute;top:8px;left:8px;z-index:3;background:rgba(11,11,16,.82);border:1px solid var(--acc);color:var(--acc);font:700 12.5px Georgia,serif;border-radius:8px;padding:3px 9px}
+  .tools{position:absolute;top:8px;right:8px;z-index:3;display:none;gap:5px}
+  body.editing .tools{display:flex}
+  .tools button{width:27px;height:27px;border-radius:7px;border:1px solid var(--line);background:rgba(11,11,16,.85);color:#fff;font-size:13px;cursor:pointer;line-height:1}
+  .tools button:hover{border-color:var(--acc);color:var(--acc)}
   .poster{position:relative;aspect-ratio:2/3;display:flex;align-items:center;justify-content:center;overflow:hidden}
   .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:12px;font:700 24px Georgia,serif;color:rgba(255,255,255,.88);text-shadow:0 2px 10px rgba(0,0,0,.6)}
   .poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .4s ease}
@@ -52,8 +59,17 @@
   <h1>Movies You May <em>Not</em> Have Seen</h1>
   <div class="sub">A hand-picked shelf of favorites &mdash; <b>Ryan&rsquo;s</b> recommendations, with trailers and where to watch them</div>
 </header>
+
+<div id="editbar">
+  <span class="hint"><b>Edit mode.</b> Use &#10005; to remove, &#9664; &#9654; to reorder. Changes are saved on this device &mdash; hit <b>Copy list code</b> and paste it over the MOVIES list in index.html to make them permanent everywhere.</span>
+  <button class="lb" id="edAdd">+ Add movie</button>
+  <button class="lb alt" id="edCopy">Copy list code</button>
+  <button class="lb alt" id="edReset">Discard local edits</button>
+  <button class="lb alt" id="edExit">Exit edit mode</button>
+</div>
+
 <main id="grid"></main>
-<footer>Trailers via YouTube &middot; Posters via TMDB &middot; &ldquo;Watch on my server&rdquo; works when Ryan&rsquo;s Jellyfin is reachable</footer>
+<footer>Trailers via YouTube &middot; Posters via TMDB &middot; &ldquo;Watch on my server&rdquo; works when Ryan&rsquo;s Jellyfin is reachable &middot; add <b>?edit</b> to the URL to edit the list</footer>
 <div id="modal"><div class="box"><button id="x">&times;</button><div class="cols"><div class="poster" id="mPoster"></div><div class="info"><h2 id="mTitle"></h2><div class="y" id="mYear"></div><div class="tags" id="mTags"></div><p id="mBlurb"></p><div class="trailer" id="mTrailer"></div><div class="btns">
   <a class="lb srv" id="mSrv" style="display:none" target="_blank" rel="noopener">&#9654; Watch on my server</a>
   <a class="lb" id="mJw" target="_blank" rel="noopener">Where to stream &#8599;</a>
@@ -63,68 +79,125 @@
 
 <script>
 /* ============================ SETTINGS ============================ */
-// Paste the same TMDB key you use for the watchlist app (enables posters).
+// TMDB key (enables posters). Same one as your watchlist app.
 const TMDB_KEY = '61d1809374ec7d216da43046aa3b14d0';
 // Your Jellyfin's public URL (works with `tailscale funnel` running).
 const JF_BASE = 'https://msi.tail51b9a9.ts.net';
 /* ================================================================== */
 
+/* ----------------------- HOW TO EDIT THE LIST ---------------------
+   One movie per line. Only the title (t) is required.
+     t    = title (required)
+     y    = year (optional — leave blank like  y:""  )
+     g    = genre tags (optional — [] means none)
+     why  = your recommendation blurb (optional)
+     jf   = Jellyfin item ID (optional — fills the "Watch on my server" button)
+   ADD:     copy any line, paste it, change the values
+   REMOVE:  delete the line
+   REORDER: cut the line and paste it where you want it
+   Letterboxd links build themselves from the title — no need to touch them.
+   Or skip all this: open the page with ?edit on the end of the URL.
+------------------------------------------------------------------- */
 const MOVIES=[
- {t:"Poor Things",y:2023,g:["Comedy","Drama","Romance"],why:"Emma Stone's fearless, weird, wonderful Frankenstein-adjacent romp &mdash; Lanthimos at his most playful.",slug:"poor-things",jf:""},
- {t:"The Northman",y:2022,g:["Action","Adventure","Drama"],why:"A Viking revenge saga so primal it feels excavated rather than filmed. Eggers commits completely.",slug:"the-northman",jf:""},
- {t:"There Will Be Blood",y:2007,g:["Drama"],why:"Daniel Day-Lewis vs. everyone, in a greed epic that gets under your skin and stays there.",slug:"there-will-be-blood",jf:""},
- {t:"Brawl in Cell Block 99",y:2017,g:["Crime","Thriller"],why:"Vince Vaughn, quietly, as you've never seen him. A slow-burn prison flick with bone-crunching honesty.",slug:"brawl-in-cell-block-99",jf:""},
- {t:"Inglourious Basterds",y:2009,g:["War","Drama"],why:"Tarantino's talkiest, tensest film &mdash; a dozen scenes of pure verbal standoff capped by audacious catharsis.",slug:"inglourious-basterds",jf:""},
- {t:"The Help",y:2011,g:["Drama"],why:"Big-hearted and sharply acted; the kind of crowd-pleaser that actually earns it.",slug:"the-help",jf:""},
- {t:"The Lighthouse",y:2019,g:["Drama","Mystery"],why:"Two men, one lighthouse, total madness. Shot in eerie black-and-white that you can practically smell.",slug:"the-lighthouse",jf:""},
- {t:"Children of Men",y:2006,g:["Sci-Fi","Thriller"],why:"The single-take sequences alone are legendary &mdash; a dystopia that feels one bad year away.",slug:"children-of-men",jf:""},
- {t:"The Grand Budapest Hotel",y:2014,g:["Comedy","Drama"],why:"Wes Anderson's candy-box caper &mdash; every frame a painting, every line a treat.",slug:"the-grand-budapest-hotel",jf:""},
- {t:"Annihilation",y:2018,g:["Sci-Fi","Horror"],why:"Smart sci-fi that trusts you &mdash; beautiful, disturbing, and better the less you know going in.",slug:"annihilation",jf:""},
- {t:"The Departed",y:2006,g:["Crime","Drama"],why:"Scorsese's Boston rat-chess masterpiece. Even the cast looks like it can't believe the ending.",slug:"the-departed",jf:""}
+ {t:"Poor Things",y:2023,g:["Comedy","Drama","Romance"],why:"Emma Stone's fearless, weird, wonderful Frankenstein-adjacent romp — Lanthimos at his most playful.",jf:""},
+ {t:"The Northman",y:2022,g:["Action","Adventure","Drama"],why:"A Viking revenge saga so primal it feels excavated rather than filmed. Eggers commits completely.",jf:""},
+ {t:"There Will Be Blood",y:2007,g:["Drama"],why:"Daniel Day-Lewis vs. everyone, in a greed epic that gets under your skin and stays there.",jf:""},
+ {t:"Brawl in Cell Block 99",y:2017,g:["Crime","Thriller"],why:"Vince Vaughn, quietly, as you've never seen him. A slow-burn prison flick with bone-crunching honesty.",jf:""},
+ {t:"Inglourious Basterds",y:2009,g:["War","Drama"],why:"Tarantino's talkiest, tensest film — a dozen scenes of pure verbal standoff capped by audacious catharsis.",jf:""},
+ {t:"The Help",y:2011,g:["Drama"],why:"Big-hearted and sharply acted; the kind of crowd-pleaser that actually earns it.",jf:""},
+ {t:"The Lighthouse",y:2019,g:["Drama","Mystery"],why:"Two men, one lighthouse, total madness. Shot in eerie black-and-white that you can practically smell.",jf:""},
+ {t:"Children of Men",y:2006,g:["Sci-Fi","Thriller"],why:"The single-take sequences alone are legendary — a dystopia that feels one bad year away.",jf:""},
+ {t:"The Grand Budapest Hotel",y:2014,g:["Comedy","Drama"],why:"Wes Anderson's candy-box caper — every frame a painting, every line a treat.",jf:""},
+ {t:"Annihilation",y:2018,g:["Sci-Fi","Horror"],why:"Smart sci-fi that trusts you — beautiful, disturbing, and better the less you know going in.",jf:""},
+ {t:"The Departed",y:2006,g:["Crime","Drama"],why:"Scorsese's Boston rat-chess masterpiece. Even the cast looks like it can't believe the ending.",jf:""}
 ];
 
+const EDITING=location.search.indexOf('edit')>-1;
+if(EDITING)document.body.classList.add('editing');
+let LIST;
+try{LIST=JSON.parse(localStorage.getItem('rec-list')||'null')}catch(e){LIST=null}
+if(!Array.isArray(LIST)||!LIST.length)LIST=JSON.parse(JSON.stringify(MOVIES));
+function saveList(){try{localStorage.setItem('rec-list',JSON.stringify(LIST))}catch(e){}}
+
+const slug=s=>String(s).toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
 const grid=document.getElementById('grid');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const hue=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))%360;return h};
 
 function render(){
   grid.innerHTML='';
-  MOVIES.forEach((m,i)=>{
+  LIST.forEach((m,i)=>{
     const card=document.createElement('div');card.className='card';
-    card.innerHTML=`<span class="rank">#${i+1}</span><div class="poster" style="background:linear-gradient(145deg,hsl(${hue(m.t)} 40% 26%),hsl(${(hue(m.t)+50)%360} 50% 12%))"><div class="ph">${esc(m.t)}</div>${m.poster?`<img class="ok" src="${m.poster}" alt="">`:'<img alt="" loading="lazy">'}</div><div class="meta"><h3>${esc(m.t)}</h3><div class="y">${m.y}</div><div class="tags">${m.g.map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div></div>`;
-    card.onclick=()=>openModal(i);
+    card.innerHTML=`<span class="rank">#${i+1}</span>
+      <span class="tools"><button title="Move up" data-mv="-1">&#9664;</button><button title="Move down" data-mv="1">&#9654;</button><button title="Remove" data-rm="1">&#10005;</button></span>
+      <div class="poster" style="background:linear-gradient(145deg,hsl(${hue(m.t)} 40% 26%),hsl(${(hue(m.t)+50)%360} 50% 12%))"><div class="ph">${esc(m.t)}</div>${m.poster?`<img class="ok" src="${m.poster}" alt="">`:'<img alt="" loading="lazy">'}</div>
+      <div class="meta"><h3>${esc(m.t)}</h3><div class="y">${m.y||''}</div><div class="tags">${(m.g||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div></div>`;
+    card.onclick=e=>{
+      const mv=e.target&&e.target.dataset?e.target.dataset.mv:null;
+      const rm=e.target&&e.target.dataset?e.target.dataset.rm:null;
+      if(EDITING&&mv){const j=i+parseInt(mv,10);if(j<0||j>=LIST.length)return;const x=LIST.splice(i,1)[0];LIST.splice(j,0,x);saveList();render();return;}
+      if(EDITING&&rm){if(confirm('Remove "'+m.t+'" from the list?')){LIST.splice(i,1);saveList();render();}return;}
+      openModal(i);
+    };
     grid.appendChild(card);
   });
+  const eb=document.getElementById('editbar');
+  eb.classList.toggle('on',EDITING);
 }
 
 const modal=document.getElementById('modal');
 function openModal(i){
-  const m=MOVIES[i];
+  const m=LIST[i];
   document.getElementById('mTitle').textContent=m.t;
-  document.getElementById('mYear').textContent=m.y;
-  document.getElementById('mTags').innerHTML=m.g.map(t=>`<span class="tag">${esc(t)}</span>`).join('');
-  document.getElementById('mBlurb').innerHTML=m.why;
+  document.getElementById('mYear').textContent=m.y||'';
+  document.getElementById('mTags').innerHTML=(m.g||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join('');
+  document.getElementById('mBlurb').innerHTML=m.why||'Ryan recommends this one — no notes needed.';
   const mp=document.getElementById('mPoster');
   mp.innerHTML=`<div class="ph" style="font-size:28px">${esc(m.t)}</div>${m.poster?`<img class="ok" src="${m.poster}" alt="">`:'<img alt="">'}`;
   mp.style.background=`linear-gradient(145deg,hsl(${hue(m.t)} 40% 26%),hsl(${(hue(m.t)+50)%360} 50% 12%))`;
-  document.getElementById('mTrailer').innerHTML=`<iframe src="https://www.youtube.com/embed?listType=search&list=${encodeURIComponent(m.t+' '+m.y+' official trailer')}" allow="accelerometer;autoplay;encrypted-media;picture-in-picture" allowfullscreen loading="lazy"></iframe>`;
+  document.getElementById('mTrailer').innerHTML=`<iframe src="https://www.youtube.com/embed?listType=search&list=${encodeURIComponent(m.t+' '+(m.y||'')+' official trailer')}" allow="accelerometer;autoplay;encrypted-media;picture-in-picture" allowfullscreen loading="lazy"></iframe>`;
   const srv=document.getElementById('mSrv');
   if(JF_BASE&&m.jf){srv.href=JF_BASE+'/web/index.html#!/details?id='+m.jf;srv.style.display='inline-block';}
   else srv.style.display='none';
   document.getElementById('mJw').href='https://www.justwatch.com/us/search?q='+encodeURIComponent(m.t);
-  document.getElementById('mLb').href='https://letterboxd.com/film/'+m.slug+'/';
-  document.getElementById('mYt').href='https://www.youtube.com/results?search_query='+encodeURIComponent(m.t+' '+m.y+' official trailer');
+  document.getElementById('mLb').href='https://letterboxd.com/film/'+slug(m.t)+'/';
+  document.getElementById('mYt').href='https://www.youtube.com/results?search_query='+encodeURIComponent(m.t+' '+(m.y||'')+' official trailer');
   modal.classList.add('open');
 }
 document.getElementById('x').onclick=()=>{modal.classList.remove('open');document.getElementById('mTrailer').innerHTML='';};
 modal.onclick=e=>{if(e.target===modal){modal.classList.remove('open');document.getElementById('mTrailer').innerHTML='';}};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){modal.classList.remove('open');document.getElementById('mTrailer').innerHTML='';}});
 
+/* ---- edit mode controls ---- */
+document.getElementById('edAdd').onclick=()=>{
+  const t=prompt('Movie title?');if(!t||!t.trim())return;
+  const y=prompt('Year? (optional — leave blank)')||'';
+  LIST.push({t:t.trim(),y:y?parseInt(y,10):'',g:[],why:'',jf:''});
+  saveList();render();
+};
+document.getElementById('edReset').onclick=()=>{
+  if(!confirm('Discard ALL local edits and return to the list in the file?'))return;
+  localStorage.removeItem('rec-list');LIST=JSON.parse(JSON.stringify(MOVIES));render();
+};
+document.getElementById('edExit').onclick=()=>{location.href=location.pathname;};
+document.getElementById('edCopy').onclick=()=>{
+  const lines=LIST.map(m=>' {t:'+JSON.stringify(m.t)+',y:'+(m.y?JSON.stringify(m.y):'""')+',g:'+JSON.stringify(m.g||[])+',why:'+JSON.stringify(m.why||'')+',jf:'+JSON.stringify(m.jf||'')+'},');
+  const txt='const MOVIES=[
+'+lines.join('
+')+'
+];';
+  const done=()=>alert('List code copied. In GitHub: edit index.html, select from "const MOVIES=[" to the "];" at the end of the list, paste, Commit.');
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(done,()=>fallback(txt));}
+  else fallback(txt);
+  function fallback(s){const ta=document.createElement('textarea');ta.value=s;document.body.appendChild(ta);ta.select();try{document.execCommand('copy')}catch(e){}ta.remove();done();}
+};
+
 async function fillPosters(){
   if(!TMDB_KEY||TMDB_KEY==='PASTE_TMDB_KEY_HERE')return;
-  for(const m of MOVIES){
+  for(const m of LIST){
+    if(m.poster)continue;
     try{
-      const r=await fetch(`https://api.themoviedb.org/3/search/movie?api_key=${TMDB_KEY}&query=${encodeURIComponent(m.t)}&year=${m.y}`);
+      const r=await fetch(`https://api.themoviedb.org/3/search/movie?api_key=${TMDB_KEY}&query=${encodeURIComponent(m.t)}${m.y?'&year='+m.y:''}`);
       const j=await r.json();const f=j.results&&j.results[0];if(!f||!f.poster_path)continue;
       m.poster='https://image.tmdb.org/t/p/w500'+f.poster_path;
     }catch(e){}

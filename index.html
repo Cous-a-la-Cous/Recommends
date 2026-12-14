@@ -182,10 +182,7 @@ document.getElementById('edReset').onclick=()=>{
 document.getElementById('edExit').onclick=()=>{location.href=location.pathname;};
 document.getElementById('edCopy').onclick=()=>{
   const lines=LIST.map(m=>' {t:'+JSON.stringify(m.t)+',y:'+(m.y?JSON.stringify(m.y):'""')+',g:'+JSON.stringify(m.g||[])+',why:'+JSON.stringify(m.why||'')+',jf:'+JSON.stringify(m.jf||'')+'},');
-  const txt='const MOVIES=[
-'+lines.join('
-')+'
-];';
+  const txt='const MOVIES=[\n'+lines.join('\n')+'\n];';
   const done=()=>alert('List code copied. In GitHub: edit index.html, select from "const MOVIES=[" to the "];" at the end of the list, paste, Commit.');
   if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(done,()=>fallback(txt));}
   else fallback(txt);

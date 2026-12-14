@@ -92,6 +92,7 @@ const JF_BASE = 'https://msi.tail51b9a9.ts.net';
      g    = genre tags (optional — [] means none)
      why  = your recommendation blurb (optional)
      jf   = Jellyfin item ID (optional — fills the "Watch on my server" button)
+     yt   = YouTube trailer video ID (optional — auto-fills with the search player if blank)
    ADD:     copy any line, paste it, change the values
    REMOVE:  delete the line
    REORDER: cut the line and paste it where you want it
@@ -99,17 +100,17 @@ const JF_BASE = 'https://msi.tail51b9a9.ts.net';
    Or skip all this: open the page with ?edit on the end of the URL.
 ------------------------------------------------------------------- */
 const MOVIES=[
- {t:"Poor Things",y:2023,g:["Comedy","Drama","Romance"],why:"Emma Stone's fearless, weird, wonderful Frankenstein-adjacent romp — Lanthimos at his most playful.",jf:""},
- {t:"The Northman",y:2022,g:["Action","Adventure","Drama"],why:"A Viking revenge saga so primal it feels excavated rather than filmed. Eggers commits completely.",jf:""},
- {t:"There Will Be Blood",y:2007,g:["Drama"],why:"Daniel Day-Lewis vs. everyone, in a greed epic that gets under your skin and stays there.",jf:""},
- {t:"Brawl in Cell Block 99",y:2017,g:["Crime","Thriller"],why:"Vince Vaughn, quietly, as you've never seen him. A slow-burn prison flick with bone-crunching honesty.",jf:""},
- {t:"Inglourious Basterds",y:2009,g:["War","Drama"],why:"Tarantino's talkiest, tensest film — a dozen scenes of pure verbal standoff capped by audacious catharsis.",jf:""},
- {t:"The Help",y:2011,g:["Drama"],why:"Big-hearted and sharply acted; the kind of crowd-pleaser that actually earns it.",jf:""},
- {t:"The Lighthouse",y:2019,g:["Drama","Mystery"],why:"Two men, one lighthouse, total madness. Shot in eerie black-and-white that you can practically smell.",jf:""},
- {t:"Children of Men",y:2006,g:["Sci-Fi","Thriller"],why:"The single-take sequences alone are legendary — a dystopia that feels one bad year away.",jf:""},
- {t:"The Grand Budapest Hotel",y:2014,g:["Comedy","Drama"],why:"Wes Anderson's candy-box caper — every frame a painting, every line a treat.",jf:""},
- {t:"Annihilation",y:2018,g:["Sci-Fi","Horror"],why:"Smart sci-fi that trusts you — beautiful, disturbing, and better the less you know going in.",jf:""},
- {t:"The Departed",y:2006,g:["Crime","Drama"],why:"Scorsese's Boston rat-chess masterpiece. Even the cast looks like it can't believe the ending.",jf:""}
+ {t:"Poor Things",y:2023,g:["Comedy","Drama","Romance"],why:"Emma Stone's fearless, weird, wonderful Frankenstein-adjacent romp — Lanthimos at his most playful.",jf:"",yt:"RlbR5N6veqw"},
+ {t:"The Northman",y:2022,g:["Action","Adventure","Drama"],why:"A Viking revenge saga so primal it feels excavated rather than filmed. Eggers commits completely.",jf:"",yt:"oMSdFM12hOw"},
+ {t:"There Will Be Blood",y:2007,g:["Drama"],why:"Daniel Day-Lewis vs. everyone, in a greed epic that gets under your skin and stays there.",jf:"",yt:"0FIm5ATyAY0"},
+ {t:"Brawl in Cell Block 99",y:2017,g:["Crime","Thriller"],why:"Vince Vaughn, quietly, as you've never seen him. A slow-burn prison flick with bone-crunching honesty.",jf:"",yt:"4XnCP5ggpbI"},
+ {t:"Inglourious Basterds",y:2009,g:["War","Drama"],why:"Tarantino's talkiest, tensest film — a dozen scenes of pure verbal standoff capped by audacious catharsis.",jf:"",yt:"wTKmNQvx3io"},
+ {t:"The Help",y:2011,g:["Drama"],why:"Big-hearted and sharply acted; the kind of crowd-pleaser that actually earns it.",jf:"",yt:"ReeB3WRsnkI"},
+ {t:"The Lighthouse",y:2019,g:["Drama","Mystery"],why:"Two men, one lighthouse, total madness. Shot in eerie black-and-white that you can practically smell.",jf:"",yt:"Hyag7lR8CPA"},
+ {t:"Children of Men",y:2006,g:["Sci-Fi","Thriller"],why:"The single-take sequences alone are legendary — a dystopia that feels one bad year away.",jf:"",yt:"2VT2apoX90o"},
+ {t:"The Grand Budapest Hotel",y:2014,g:["Comedy","Drama"],why:"Wes Anderson's candy-box caper — every frame a painting, every line a treat.",jf:"",yt:"1Fg5iWmQjwk"},
+ {t:"Annihilation",y:2018,g:["Sci-Fi","Horror"],why:"Smart sci-fi that trusts you — beautiful, disturbing, and better the less you know going in.",jf:"",yt:"89OP78l9oF0"},
+ {t:"The Departed",y:2006,g:["Crime","Drama"],why:"Scorsese's Boston rat-chess masterpiece. Even the cast looks like it can't believe the ending.",jf:"",yt:"iojhqm0JTW4"}
 ];
 
 const EDITING=location.search.indexOf('edit')>-1;
@@ -155,7 +156,8 @@ function openModal(i){
   const mp=document.getElementById('mPoster');
   mp.innerHTML=`<div class="ph" style="font-size:28px">${esc(m.t)}</div>${m.poster?`<img class="ok" src="${m.poster}" alt="">`:'<img alt="">'}`;
   mp.style.background=`linear-gradient(145deg,hsl(${hue(m.t)} 40% 26%),hsl(${(hue(m.t)+50)%360} 50% 12%))`;
-  document.getElementById('mTrailer').innerHTML=`<iframe src="https://www.youtube.com/embed?listType=search&list=${encodeURIComponent(m.t+' '+(m.y||'')+' official trailer')}" allow="accelerometer;autoplay;encrypted-media;picture-in-picture" allowfullscreen loading="lazy"></iframe>`;
+  const ytsrc=m.yt?('https://www.youtube.com/embed/'+m.yt):('https://www.youtube.com/embed?listType=search&list='+encodeURIComponent(m.t+' '+(m.y||'')+' official trailer'));
+  document.getElementById('mTrailer').innerHTML=`<iframe src="${ytsrc}" allow="accelerometer;autoplay;encrypted-media;picture-in-picture" allowfullscreen loading="lazy"></iframe>`;
   const srv=document.getElementById('mSrv');
   if(JF_BASE&&m.jf){srv.href=JF_BASE+'/web/index.html#!/details?id='+m.jf;srv.style.display='inline-block';}
   else srv.style.display='none';
@@ -172,7 +174,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){modal.classList.rem
 document.getElementById('edAdd').onclick=()=>{
   const t=prompt('Movie title?');if(!t||!t.trim())return;
   const y=prompt('Year? (optional — leave blank)')||'';
-  LIST.push({t:t.trim(),y:y?parseInt(y,10):'',g:[],why:'',jf:''});
+  LIST.push({t:t.trim(),y:y?parseInt(y,10):'',g:[],why:'',jf:'',yt:''});
   saveList();render();
 };
 document.getElementById('edReset').onclick=()=>{
@@ -181,7 +183,7 @@ document.getElementById('edReset').onclick=()=>{
 };
 document.getElementById('edExit').onclick=()=>{location.href=location.pathname;};
 document.getElementById('edCopy').onclick=()=>{
-  const lines=LIST.map(m=>' {t:'+JSON.stringify(m.t)+',y:'+(m.y?JSON.stringify(m.y):'""')+',g:'+JSON.stringify(m.g||[])+',why:'+JSON.stringify(m.why||'')+',jf:'+JSON.stringify(m.jf||'')+'},');
+  const lines=LIST.map(m=>' {t:'+JSON.stringify(m.t)+',y:'+(m.y?JSON.stringify(m.y):'""')+',g:'+JSON.stringify(m.g||[])+',why:'+JSON.stringify(m.why||'')+',jf:'+JSON.stringify(m.jf||'')+',yt:'+JSON.stringify(m.yt||'')+'},');
   const txt='const MOVIES=[\n'+lines.join('\n')+'\n];';
   const done=()=>alert('List code copied. In GitHub: edit index.html, select from "const MOVIES=[" to the "];" at the end of the list, paste, Commit.');
   if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(done,()=>fallback(txt));}

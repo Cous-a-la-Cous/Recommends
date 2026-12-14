@@ -41,8 +41,6 @@
   .box h2{font-family:Georgia,serif;font-size:24px;margin-bottom:4px}
   .box .y{color:var(--dim);margin-bottom:12px}
   .box p{color:#cfccc4;font-size:14.5px;margin:12px 0}
-  .trailer{position:relative;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden;margin:14px 0}
-  .trailer iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
   .btns{display:flex;flex-wrap:wrap;gap:9px;margin-top:6px}
   .lb{display:inline-block;background:var(--acc);color:#241503;font-weight:700;font-size:13px;padding:9px 17px;border-radius:9px;text-decoration:none;border:none;cursor:pointer}
   .lb.alt{background:var(--panel2);color:var(--txt);border:1px solid var(--line)}
@@ -57,7 +55,7 @@
 <body>
 <header>
   <h1>Movies You May <em>Not</em> Have Seen</h1>
-  <div class="sub">A hand-picked shelf of favorites &mdash; <b>Ryan&rsquo;s</b> recommendations, with trailers and where to watch them</div>
+  <div class="sub">A hand-picked shelf of favorites &mdash; <b>Ryan&rsquo;s</b> recommendations, spoiler-free</div>
 </header>
 
 <div id="editbar">
@@ -69,7 +67,7 @@
 </div>
 
 <main id="grid"></main>
-<footer>Trailers via YouTube &middot; Posters via TMDB &middot; &ldquo;Watch on my server&rdquo; works when Ryan&rsquo;s Jellyfin is reachable &middot; add <b>?edit</b> to the URL to edit the list</footer>
+<footer>Posters via TMDB &middot; &ldquo;Watch on my server&rdquo; appears when Ryan&rsquo;s Jellyfin has the film &middot; add <b>?edit</b> to the URL to edit the list</footer>
 <div id="modal"><div class="box"><button id="x">&times;</button><div class="cols"><div class="poster" id="mPoster"></div><div class="info"><h2 id="mTitle"></h2><div class="y" id="mYear"></div><div class="tags" id="mTags"></div><p id="mBlurb"></p><div class="btns">
   <a class="lb srv" id="mSrv" style="display:none" target="_blank" rel="noopener">&#9654; Watch on my server</a>
 </div></div></div></div></div>
@@ -88,26 +86,25 @@ const JF_BASE = 'https://msi.tail51b9a9.ts.net';
      y    = year (optional — leave blank like  y:""  )
      g    = genre tags (optional — [] means none)
      why  = your recommendation blurb (optional)
-     jf   = Jellyfin item ID (optional — fills the "Watch on my server" button)
-     yt   = YouTube trailer video ID (optional — auto-fills with the search player if blank)
+     jf   = Jellyfin item ID (optional — fills the "Watch on my server"
+            button; leave blank and no button shows for that movie)
    ADD:     copy any line, paste it, change the values
    REMOVE:  delete the line
    REORDER: cut the line and paste it where you want it
-   Letterboxd links build themselves from the title — no need to touch them.
    Or skip all this: open the page with ?edit on the end of the URL.
 ------------------------------------------------------------------- */
 const MOVIES=[
- {t:"Poor Things",y:2023,g:["Comedy","Drama","Romance"],why:"Emma Stone gives a career-defining performance as Bella Baxter, a young woman reanimated by an unorthodox scientist and set loose on a grand tour of a fantastical Europe. What begins as a twisted fairy tale becomes a sharp, funny, and unexpectedly moving story about a mind inventing itself in public. Every frame looks like a painting that escaped from someone&rsquo;s dream.",jf:"",yt:"RlbR5N6veqw"},
- {t:"The Northman",y:2022,g:["Action","Adventure","Drama"],why:"A Viking prince devotes his entire life to avenging his murdered father. Robert Eggers stages that single-minded quest with mud, blood, and hallucinatory visions &mdash; it&rsquo;s Hamlet stripped down to muscle and myth, and it never once flinches from where obsession leads.",jf:"",yt:"oMSdFM12hOw"},
- {t:"There Will Be Blood",y:2007,g:["Drama"],why:"A turn-of-the-century prospector&rsquo;s hunger for oil slowly consumes everything around him &mdash; family, faith, and finally himself. Daniel Day-Lewis delivers one of the great screen performances as a man who treats people the way he treats the ground: something to be drilled. Slow, massive, and impossible to shake.",jf:"",yt:"0FIm5ATyAY0"},
- {t:"Brawl in Cell Block 99",y:2017,g:["Crime","Thriller"],why:"A former boxer turned drug runner takes the fall to protect his family and ends up exactly where no one wants to be. What follows is a prison film stripped of glamour &mdash; methodical, brutal, and anchored by a Vince Vaughn performance so restrained it lands like a hammer.",jf:"",yt:"4XnCP5ggpbI"},
- {t:"Inglourious Basterds",y:2009,g:["War","Drama"],why:"A group of Jewish-American guerrilla fighters and a vengeful theater owner converge on Nazi-occupied Paris. Tarantino builds nearly every scene like a slow-motion standoff &mdash; long conversations where the wrong word could get everyone killed. It&rsquo;s the rare war film where talk is the weapon.",jf:"",yt:"wTKmNQvx3io"},
- {t:"The Help",y:2011,g:["Drama"],why:"In 1960s Mississippi, an aspiring writer and two Black maids risk everything to put stories into print that no one wants told. Warm without being soft &mdash; the kind of film that earns its tears through performances, Viola Davis above all, rather than pressure.",jf:"",yt:"ReeB3WRsnkI"},
- {t:"The Lighthouse",y:2019,g:["Drama","Mystery"],why:"Two lighthouse keepers, one remote island, and a storm that never seems to end. Robert Eggers shoots it in stark black-and-white and lets isolation do the rest. What the sea brings in &mdash; and what it takes &mdash; is best discovered knowing nothing at all.",jf:"",yt:"Hyag7lR8CPA"},
- {t:"Children of Men",y:2006,g:["Sci-Fi","Thriller"],why:"In a near future where no child has been born for eighteen years, a weary bureaucrat is asked to protect a secret that could change everything. Cuar&oacute;n stages the journey in long, unbroken takes that make the world feel one bad year away from our own.",jf:"",yt:"2VT2apoX90o"},
- {t:"The Grand Budapest Hotel",y:2014,g:["Comedy","Drama"],why:"A legendary concierge and his prot&eacute;g&eacute; become entangled in the theft of a priceless painting across a fictional European republic on the brink of war. Wes Anderson at peak whimsy &mdash; every scene a confection, every supporting character a gem worth meeting.",jf:"",yt:"1Fg5iWmQjwk"},
- {t:"Annihilation",y:2018,g:["Sci-Fi","Horror"],why:"A biologist joins an all-woman expedition into a quarantined zone where nature no longer follows its own rules. From Alex Garland; gorgeous, unsettling, and the kind of science fiction that trusts you to sit with what you saw.",jf:"",yt:"89OP78l9oF0"},
- {t:"The Departed",y:2006,g:["Crime","Drama"],why:"An undercover cop and a mole inside the police chase each other through Boston&rsquo;s criminal underworld. Scorsese directs it like a heist film where the vault is everyone&rsquo;s identity. A stacked cast, crackling dialogue, and an ending people still argue about.",jf:"",yt:"iojhqm0JTW4"}
+ {t:"Poor Things",y:2023,g:["Comedy","Drama","Romance"],why:"Emma Stone gives a career-defining performance as Bella Baxter, a young woman reanimated by an unorthodox scientist and set loose on a grand tour of a fantastical Europe. What begins as a twisted fairy tale becomes a sharp, funny, and unexpectedly moving story about a mind inventing itself in public. Every frame looks like a painting that escaped from someone&rsquo;s dream.",jf:"eb03507ad804f8d7f758af7817f5c1fb"},
+ {t:"The Northman",y:2022,g:["Action","Adventure","Drama"],why:"A Viking prince devotes his entire life to avenging his murdered father. Robert Eggers stages that single-minded quest with mud, blood, and hallucinatory visions &mdash; it&rsquo;s Hamlet stripped down to muscle and myth, and it never once flinches from where obsession leads.",jf:"167ef3e99b06b8946b8a4fced7b2c209"},
+ {t:"There Will Be Blood",y:2007,g:["Drama"],why:"A turn-of-the-century prospector&rsquo;s hunger for oil slowly consumes everything around him &mdash; family, faith, and finally himself. Daniel Day-Lewis delivers one of the great screen performances as a man who treats people the way he treats the ground: something to be drilled. Slow, massive, and impossible to shake.",jf:""},
+ {t:"Brawl in Cell Block 99",y:2017,g:["Crime","Thriller"],why:"A former boxer turned drug runner takes the fall to protect his family and ends up exactly where no one wants to be. What follows is a prison film stripped of glamour &mdash; methodical, brutal, and anchored by a Vince Vaughn performance so restrained it lands like a hammer.",jf:"cd6c420db6fc0f54b6b8e7d2b6fd6924"},
+ {t:"Inglourious Basterds",y:2009,g:["War","Drama"],why:"A group of Jewish-American guerrilla fighters and a vengeful theater owner converge on Nazi-occupied Paris. Tarantino builds nearly every scene like a slow-motion standoff &mdash; long conversations where the wrong word could get everyone killed. It&rsquo;s the rare war film where talk is the weapon.",jf:""},
+ {t:"The Help",y:2011,g:["Drama"],why:"In 1960s Mississippi, an aspiring writer and two Black maids risk everything to put stories into print that no one wants told. Warm without being soft &mdash; the kind of film that earns its tears through performances, Viola Davis above all, rather than pressure.",jf:""},
+ {t:"The Lighthouse",y:2019,g:["Drama","Mystery"],why:"Two lighthouse keepers, one remote island, and a storm that never seems to end. Robert Eggers shoots it in stark black-and-white and lets isolation do the rest. What the sea brings in &mdash; and what it takes &mdash; is best discovered knowing nothing at all.",jf:""},
+ {t:"Children of Men",y:2006,g:["Sci-Fi","Thriller"],why:"In a near future where no child has been born for eighteen years, a weary bureaucrat is asked to protect a secret that could change everything. Cuar&oacute;n stages the journey in long, unbroken takes that make the world feel one bad year away from our own.",jf:""},
+ {t:"The Grand Budapest Hotel",y:2014,g:["Comedy","Drama"],why:"A legendary concierge and his prot&eacute;g&eacute; become entangled in the theft of a priceless painting across a fictional European republic on the brink of war. Wes Anderson at peak whimsy &mdash; every scene a confection, every supporting character a gem worth meeting.",jf:"2096a58f2721da14501505528c1196bc"},
+ {t:"Annihilation",y:2018,g:["Sci-Fi","Horror"],why:"A biologist joins an all-woman expedition into a quarantined zone where nature no longer follows its own rules. From Alex Garland; gorgeous, unsettling, and the kind of science fiction that trusts you to sit with what you saw.",jf:"27bca93149fb3c1a099d174748a248cb"},
+ {t:"The Departed",y:2006,g:["Crime","Drama"],why:"An undercover cop and a mole inside the police chase each other through Boston&rsquo;s criminal underworld. Scorsese directs it like a heist film where the vault is everyone&rsquo;s identity. A stacked cast, crackling dialogue, and an ending people still argue about.",jf:""}
 ];
 
 const EDITING=location.search.indexOf('edit')>-1;
@@ -117,7 +114,6 @@ try{LIST=JSON.parse(localStorage.getItem('rec-list')||'null')}catch(e){LIST=null
 if(!Array.isArray(LIST)||!LIST.length)LIST=JSON.parse(JSON.stringify(MOVIES));
 function saveList(){try{localStorage.setItem('rec-list',JSON.stringify(LIST))}catch(e){}}
 
-const slug=s=>String(s).toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
 const grid=document.getElementById('grid');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const hue=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))%360;return h};
@@ -139,8 +135,7 @@ function render(){
     };
     grid.appendChild(card);
   });
-  const eb=document.getElementById('editbar');
-  eb.classList.toggle('on',EDITING);
+  document.getElementById('editbar').classList.toggle('on',EDITING);
 }
 
 const modal=document.getElementById('modal');
@@ -149,7 +144,7 @@ function openModal(i){
   document.getElementById('mTitle').textContent=m.t;
   document.getElementById('mYear').textContent=m.y||'';
   document.getElementById('mTags').innerHTML=(m.g||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join('');
-  document.getElementById('mBlurb').innerHTML=m.why||'Ryan recommends this one — no notes needed.';
+  document.getElementById('mBlurb').innerHTML=m.why||'Ryan recommends this one &mdash; no notes needed.';
   const mp=document.getElementById('mPoster');
   mp.innerHTML=`<div class="ph" style="font-size:28px">${esc(m.t)}</div>${m.poster?`<img class="ok" src="${m.poster}" alt="">`:'<img alt="">'}`;
   mp.style.background=`linear-gradient(145deg,hsl(${hue(m.t)} 40% 26%),hsl(${(hue(m.t)+50)%360} 50% 12%))`;
@@ -158,15 +153,15 @@ function openModal(i){
   else srv.style.display='none';
   modal.classList.add('open');
 }
-document.getElementById('x').onclick=()=>{modal.classList.remove('open')};
-modal.onclick=e=>{if(e.target===modal){modal.classList.remove('open')}};
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){modal.classList.remove('open')}});
+document.getElementById('x').onclick=()=>modal.classList.remove('open');
+modal.onclick=e=>{if(e.target===modal)modal.classList.remove('open')};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')modal.classList.remove('open')});
 
 /* ---- edit mode controls ---- */
 document.getElementById('edAdd').onclick=()=>{
   const t=prompt('Movie title?');if(!t||!t.trim())return;
   const y=prompt('Year? (optional — leave blank)')||'';
-  LIST.push({t:t.trim(),y:y?parseInt(y,10):'',g:[],why:'',jf:'',yt:''});
+  LIST.push({t:t.trim(),y:y?parseInt(y,10):'',g:[],why:'',jf:''});
   saveList();render();
 };
 document.getElementById('edReset').onclick=()=>{
@@ -175,7 +170,7 @@ document.getElementById('edReset').onclick=()=>{
 };
 document.getElementById('edExit').onclick=()=>{location.href=location.pathname;};
 document.getElementById('edCopy').onclick=()=>{
-  const lines=LIST.map(m=>' {t:'+JSON.stringify(m.t)+',y:'+(m.y?JSON.stringify(m.y):'""')+',g:'+JSON.stringify(m.g||[])+',why:'+JSON.stringify(m.why||'')+',jf:'+JSON.stringify(m.jf||'')+',yt:'+JSON.stringify(m.yt||'')+'},');
+  const lines=LIST.map(m=>' {t:'+JSON.stringify(m.t)+',y:'+(m.y?JSON.stringify(m.y):'""')+',g:'+JSON.stringify(m.g||[])+',why:'+JSON.stringify(m.why||'')+',jf:'+JSON.stringify(m.jf||'')+'},');
   const txt='const MOVIES=[\n'+lines.join('\n')+'\n];';
   const done=()=>alert('List code copied. In GitHub: edit index.html, select from "const MOVIES=[" to the "];" at the end of the list, paste, Commit.');
   if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(done,()=>fallback(txt));}
